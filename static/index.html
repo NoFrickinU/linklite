@@ -1,0 +1,175 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>LinkLite</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<nav>
+  <button data-p="garage" class="active">🏁 Garage</button>
+  <button data-p="projects">📁 Projects</button>
+  <button data-p="tune">🛠️ Tune</button>
+  <button data-p="lab">🔌 Logic Lab</button>
+  <button data-p="dyno">🏋️ Dyno</button>
+  <button data-p="faults">🔧 Fault Finder</button>
+  <button data-p="live">📟 Live</button>
+  <button data-p="doctor">🩺 Log Doctor</button>
+  <button data-p="tables">🗺️ Table Helper</button>
+  <button data-p="coach">🤖 Coach</button>
+  <button data-p="settings">⚙️</button>
+  <span class="sp"></span><span id="projchip" class="pill" style="cursor:pointer" onclick="show('projects')"></span>&nbsp;<span id="xpchip"></span>
+</nav>
+<main>
+<section class="page active" id="page-garage">
+  <div class="card row" style="align-items:flex-start">
+    <div style="flex:1">
+      <h2 id="rank">Rookie</h2>
+      <div class="xpbar"><i id="xpfill" style="width:0"></i></div>
+      <div class="small muted" id="xptext"></div>
+    </div>
+    <div class="row">
+      <button class="b ghost" onclick="openPCLink()">Open PCLink</button>
+      <button class="b" onclick="openSandbox()">Free Build (sandbox)</button>
+    </div>
+  </div>
+  <div class="card small" id="setupcard"></div>
+  <div id="worlds"></div>
+</section>
+
+<section class="page" id="page-lab">
+  <div id="labtop">
+    <div class="goal"><div class="small muted" id="lvlnum"></div><b id="lvltitle"></b>
+      <div id="lvlstory" class="small"></div><div id="lvlgoal" style="margin-top:4px"></div></div>
+    <div class="row">
+      <label class="small row" id="livewrap" style="display:none"><input type="checkbox" id="livefeed"> Drive sensors from Live data</label>
+      <button class="b ghost" onclick="Lab.hint()">💡 Hint</button>
+      <button class="b ghost" onclick="Lab.askCoach()">🤖 Ask</button>
+      <button class="b ghost" onclick="Lab.reset()">↺ Reset</button>
+      <button class="b ghost" onclick="Lab.showPCLink()">📋 PCLink setup</button>
+      <button class="b ghost" id="savebtn" onclick="Lab.saveToProject()">💾 Save to project</button>
+      <button class="b ghost" onclick="Lab.writeToTune()">⬇ Write to tune</button>
+      <button class="b" id="testbtn" onclick="Lab.test()">▶ Test</button>
+    </div>
+  </div>
+  <div id="boardwrap"><div id="board"><svg id="wires"></svg></div><div id="infobox"></div></div>
+  <div id="palette"></div>
+</section>
+
+<section class="page" id="page-projects">
+  <div class="card row">
+    <select id="projsel" onchange="Projects.activate(this.value)"></select>
+    <button class="b" onclick="Projects.newForm()">＋ New project</button>
+    <span class="muted small" id="projroot"></span>
+  </div>
+  <div id="projbody"></div>
+</section>
+
+<section class="page" id="page-tune" style="max-width:none"><div id="tunebody"></div></section>
+
+<section class="page" id="page-dyno">
+  <div class="card row" id="dynostages"></div>
+  <div class="card" style="overflow:auto">
+    <div class="row"><b>Your tune</b><span class="muted small">Fuel is VE % (more = more fuel). Ignition is degrees of advance. Change a cell, then Run.</span></div>
+    <div id="dynotable" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:8px">
+      <label>Boost target <input type="range" id="dboost" min="0" max="0" step="5" oninput="Dyno.boost(this.value)"> <b id="dboostv">0</b> kPa</label>
+      <button class="b" onclick="Dyno.run()">▶ Run a pull</button>
+      <button class="b ghost" onclick="Dyno.reset()">Reset tune</button>
+      <span class="muted small">Sim only: these numbers are not for a real engine.</span>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:2fr 1fr">
+    <div class="card"><b>Dyno sheet</b> <span class="small muted">orange = power (hp), grey = torque (Nm)</span><canvas id="dpower" height="260" style="width:100%"></canvas>
+      <b>Lambda</b> <span class="small muted">orange = measured, dashed = target, red marks = knock</span><canvas id="dlam" height="120" style="width:100%"></canvas></div>
+    <div class="card" id="dynoresult"><p class="muted">Run a pull to see results. Start with fuel: get lambda on target, then add timing until power stops climbing or it knocks.</p></div>
+  </div>
+</section>
+
+<section class="page" id="page-faults">
+  <div class="card"><h2>Fault Finder</h2><div class="small muted">The simulator gets a hidden problem. Read the gauges like you would in PCLink and diagnose it.</div></div>
+  <div id="faultlist" class="lvls"></div>
+  <div id="faultcase"></div>
+</section>
+
+<section class="page" id="page-live">
+  <div class="card row">
+    <b>Source:</b>
+    <button class="b ghost" onclick="Live.start('sim')">Simulator</button>
+    <button class="b ghost" onclick="Live.start('can')">CAN adapter</button>
+    <button class="b ghost" onclick="Live.stop()">Stop</button>
+    <span id="livestatus" class="muted small"></span>
+  </div>
+  <div class="grid gauges" id="gauges"></div>
+  <div class="card small" style="margin-top:12px">
+    <b>Getting live data from your ECU (read-only)</b>
+    <ol>
+      <li>Plug a USB-CAN adapter (CANable/slcan, gs_usb, PCAN, Kvaser…) into the ECU's CAN bus.</li>
+      <li>In PCLink: <i>ECU Controls › CAN Setup</i>, choose a spare CAN channel, set Mode to <b>Transmit Generic Dash</b> and CAN ID <b>1000</b>, then Apply and Store (F4).</li>
+      <li>Match the bit rate and adapter port in ⚙️ Settings, then press <b>CAN adapter</b>.</li>
+    </ol>
+    <span class="muted">Click any gauge to ask Coach what it means.</span>
+  </div>
+</section>
+
+<section class="page" id="page-doctor">
+  <div class="card">
+    <h2>Log Doctor</h2>
+    <div class="small muted">In PCLink: <i>Logging › Export</i>, pick CSV, save. Then load it here.</div>
+    <div class="row" style="margin-top:8px">
+      <input type="file" id="logfile" accept=".csv,.txt">
+      <select id="loglist"><option value="">Recent exports…</option></select>
+      <button class="b ghost" onclick="Doctor.sample()">Try a sample log</button>
+    </div>
+    <div id="colmap" class="row small" style="margin-top:8px"></div>
+  </div>
+  <div id="docout"></div>
+</section>
+
+<section class="page" id="page-tables">
+  <div class="card">
+    <h2>Table Helper</h2>
+    <div class="small muted">Select a table in PCLink, copy (Ctrl+C) and paste below. Include the axis values if you can (first row = RPM, first column = load).</div>
+    <textarea id="tablein" rows="6" placeholder="Paste a table here"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button class="b" onclick="Tables.load()">Load</button>
+      <button class="b ghost" onclick="Tables.sample()">Sample table</button>
+      <span class="muted small">Drag to select cells, then:</span>
+      <input id="tpct" type="number" value="2" style="width:64px">%
+      <button class="b ghost" onclick="Tables.scale(1)">＋</button>
+      <button class="b ghost" onclick="Tables.scale(-1)">－</button>
+      <button class="b ghost" onclick="Tables.smooth()">Smooth</button>
+      <button class="b ghost" onclick="Tables.applyDoctor()">Apply Log Doctor fixes</button>
+      <button class="b ghost" onclick="Tables.undo()">Undo</button>
+      <button class="b" onclick="Tables.copy()">Copy values for PCLink</button>
+    </div>
+    <div id="tableproj" class="row small" style="margin-top:8px"></div>
+  </div>
+  <div class="card" style="overflow:auto"><div id="tablegrid" class="muted small">No table loaded.</div></div>
+</section>
+
+<section class="page" id="page-coach">
+  <div class="card row">
+    <input id="hsearch" placeholder="Search the PCLink manual…" style="flex:1" onkeydown="if(event.key==='Enter')Coach.search()">
+    <button class="b ghost" onclick="Coach.search()">Search</button>
+    <button class="b ghost" onclick="Coach.clear()">New chat</button>
+  </div>
+  <div id="chat"></div>
+  <div class="row" style="margin-top:8px">
+    <input id="q" style="flex:1" placeholder="Ask anything: “what does injector deadtime mean?”, “where do I set launch control?”" onkeydown="if(event.key==='Enter')Coach.ask()">
+    <button class="b" onclick="Coach.ask()">Ask</button>
+  </div>
+</section>
+
+<section class="page" id="page-settings">
+  <div class="card grid" style="grid-template-columns:200px 1fr;align-items:center" id="setform"></div>
+  <div class="card row">
+    <button class="b" onclick="Settings.save()">Save</button>
+    <button class="b ghost" onclick="Settings.buildHelp()">Build / rebuild help index</button>
+    <span id="helpstatus" class="muted small"></span>
+  </div>
+</section>
+</main>
+<script src="/static/levels.js"></script>
+<script src="/static/game.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/projects.js"></script>
+<script src="/static/tune.js"></script>
+<script src="/static/builder.js"></script>
+</body></html>

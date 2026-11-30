@@ -1,0 +1,11 @@
+{
+  "id": "linklite",
+  "name": "LinkLite",
+  "version": "0.5.2",
+  "description": "Companion app for Link PCLink: logic-gate tuning game, live data, log doctor, table helper and a local AI coach.",
+  "entry": "app.py",
+  "path": "/",
+  "startupTimeout": 40,
+  "requires": ["Ollama (AI coach)", "PCLink installed (help file + logs)", "USB-CAN adapter (optional, live data)"],
+  "ollama": {"env": {}}
+}
